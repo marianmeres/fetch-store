@@ -66,7 +66,7 @@ pnpm run rpm
 
 ### Pre-release checklist
 
-- [ ] `pnpm run ci` green (typecheck + lint + tests)
+- [ ] `pnpm run ci` green (typecheck + lint + tests + consumer typecheck)
 - [ ] `pnpm run test:deno` and `pnpm run jsr:check` green (the JSR side)
 - [ ] [CHANGELOG.md](../CHANGELOG.md) "Unreleased" section reflects every behavior change
 - [ ] [API.md](../API.md) matches current exports

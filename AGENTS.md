@@ -26,7 +26,8 @@ src/
 ├── fetch-store.ts          — createFetchStore (request-style: fetch, fetchOnce, polling)
 └── fetch-stream-store.ts   — createFetchStreamStore (push-style: SSE/WebSocket)
 tests/
-└── fetch-store.test.ts     — Combined node:test suite for both stores
+├── fetch-store.test.ts     — Combined node:test suite for both stores
+└── consumer/               — A downstream project's type check of the built package
 dist/                       — `pnpm run build` output; gitignored; the only code npm gets
 package.json                — Manifest of record: version, exports, scripts
 tsconfig.json               — Typecheck view (src + tests, noEmit)
@@ -45,8 +46,13 @@ biome.json                  — Format + lint
 6. **Tabs, 4-wide, 90-col** — See [biome.json](./biome.json). `pnpm run format` before
    committing; `pnpm run lint` is the read-only check CI runs. No lint warnings: a
    deliberate exception carries a `biome-ignore` with its reason.
-7. **Never throw from worker cleanup** — stream worker's returned cancel function is wrapped in try/catch.
-8. **Runtime policy** — Node at the keyboard, npm as the registry. No `Deno.*`, `Bun.*`,
+7. **Published types must stand alone** — `pnpm run typecheck:consumer` builds `dist/` and
+   type-checks [tests/consumer/index.ts](./tests/consumer/index.ts) against it by package
+   name, with a plain `lib`, no `@types/node` and `skipLibCheck: false`. Our own typecheck
+   loads `@types/node`, which hides missing lib types (e.g. `Symbol.dispose`, needed by
+   store's `Unsubscribe` and declared via `/// <reference lib>` in `src/types.ts`).
+8. **Never throw from worker cleanup** — stream worker's returned cancel function is wrapped in try/catch.
+9. **Runtime policy** — Node at the keyboard, npm as the registry. No `Deno.*`, `Bun.*`,
    `jsr:` or `npm:` specifiers; erasable-only TS (`import type`, `.ts` import extensions,
    no `enum` / `namespace` / parameter properties). Node never checks types:
    `pnpm run typecheck` is the only type gate. Deno exists only for JSR: `test:deno` runs
@@ -59,7 +65,7 @@ biome.json                  — Format + lint
 - [ ] Check [docs/conventions.md](./docs/conventions.md) for meta-update patterns
 - [ ] Touching the public API or publish shape: also `pnpm run test:deno` and
       `pnpm run jsr:check`
-- [ ] Run `pnpm run ci` (typecheck + lint + tests) — the suite covers every known edge case including late-resolve/generation bugs
+- [ ] Run `pnpm run ci` (typecheck + lint + tests + consumer typecheck) — the suite covers every known edge case including late-resolve/generation bugs
 - [ ] Update [CHANGELOG.md](./CHANGELOG.md) for any behavior change
 
 ## Documentation Index

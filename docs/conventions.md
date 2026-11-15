@@ -32,7 +32,11 @@ Set in [biome.json](../biome.json); `pnpm run format` applies it, `pnpm run lint
   `namespace` or constructor parameter properties; `import type` for type-only imports.
 - Relative imports keep their `.ts` extension; `tsc` rewrites them to `.js` in `dist/`.
 - Node never checks types: `pnpm run typecheck` (`tsc --noEmit`, strict,
-  `noUncheckedIndexedAccess`) is the only type gate.
+  `noUncheckedIndexedAccess`) is the type gate for the source, and
+  `pnpm run typecheck:consumer` for the published `.d.ts` (see
+  [tests/consumer/tsconfig.json](../tests/consumer/tsconfig.json)). The second one matters
+  because the first loads `@types/node`, which declares globals (such as `Symbol.dispose`)
+  that a browser project does not have.
 - No `Deno.*`, `Bun.*`, `jsr:` or `npm:` specifiers. The library itself touches only web
   standards (`AbortController`, `DOMException`, timers), so it runs in browsers too.
 

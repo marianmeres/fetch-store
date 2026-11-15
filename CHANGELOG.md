@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+### Bug fixes
+
+- **Type-checks in projects without the disposable lib.** `subscribe()` returns
+  `@marianmeres/store`'s `Unsubscribe`, which declares `[Symbol.dispose]`. A consumer
+  whose `lib` predates `esnext.disposable`, with `skipLibCheck: false` and no `@types/node`
+  (which declares `Symbol.dispose` itself), got `TS2550: Property 'dispose' does not exist
+  on type 'SymbolConstructor'` from store's declarations. `dist/types.d.ts` now carries
+  `/// <reference lib="esnext.disposable" />`, so the types bring the lib they need
+  (`using sub = store.subscribe(...)` type-checks too). Runtime is unchanged:
+  `Symbol.dispose` was already polyfilled by `@marianmeres/pubsub`. (`src/types.ts`; guarded
+  by `pnpm run typecheck:consumer`.)
+
 ### Tooling
 
 - **Moved off Deno.** Node LTS is the dev runtime and the CI gate (GitHub Actions); pnpm,

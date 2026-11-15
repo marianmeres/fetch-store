@@ -1,3 +1,9 @@
+// The stores' subscribe() returns @marianmeres/store's `Unsubscribe`, which implements
+// `[Symbol.dispose]`. That needs the disposable lib, which a consumer on an older `lib`
+// (and without @types/node) does not load; `preserve` keeps the directive in dist/types.d.ts.
+// At runtime Symbol.dispose is there: @marianmeres/pubsub, loaded by store, polyfills it.
+/// <reference lib="esnext.disposable" preserve="true" />
+
 import type { CreateStoreOptions, StoreLike, StoreReadable } from "@marianmeres/store";
 
 /**
