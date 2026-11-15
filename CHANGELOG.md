@@ -1,6 +1,12 @@
 # Changelog
 
-## Unreleased (3.1.0 candidate)
+## Unreleased (3.1.1 candidate)
+
+### Bug fixes
+
+- **Stopping a running stream no longer leaves `isFetching: true`** ([#1](https://github.com/marianmeres/fetch-store/issues/1)). A 3.1.0 regression: since emits after cancel are ignored, the worker's `"end"` could never arrive once `stop()` was called, whether it came from the cleanup function (the pattern the docs showed) or asynchronously afterwards. `isFetching` stayed `true` and `lastFetchEnd` stayed `null` until the next `fetchStream()` or `reset()`. The cancel function now closes the run itself (`isFetching: false`, `lastFetchEnd: new Date()`) when it was still active; errors are preserved, as with `"end"`. Restarting a stream and `reset()` skip this write, so subscribers see no intermediate `isFetching: false`. Calling `emit("end")` from cleanup is no longer needed, but it is harmless. (`src/fetch-stream-store.ts`: internal `stop(closeRun)` behind the public cancel fn; tests `A8`.)
+
+## 3.1.0
 
 A thorough re-analysis surfaced several real bugs and design gaps. This release
 fixes all of them and tightens a few type signatures. Most fixes are behaviorally

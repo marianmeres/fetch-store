@@ -709,6 +709,118 @@ Deno.test("A5: synchronous worker throw resets isFetching", () => {
 	assertEquals(s.get().lastFetchError?.message, "sync fail");
 });
 
+// ---- A8: stopping a running stream must close the run (isFetching false, lastFetchEnd) ----
+// (github issue #1 — emits after cancel are ignored, so "end" can never arrive on its own)
+
+Deno.test(
+	{ name: "A8: stop() closes the run when cleanup emits end", sanitizeResources: false, sanitizeOps: false },
+	async () => {
+		const s = createFetchStreamStore<number>((emit) => {
+			const t = setInterval(() => emit("data", 1), 10);
+			return () => {
+				clearInterval(t);
+				emit("end");
+			};
+		});
+
+		const stop = s.fetchStream([]);
+		await sleep(25);
+		assertEquals(s.get().isFetching, true);
+
+		stop();
+
+		assertEquals(s.get().data, 1);
+		assertEquals(s.get().isFetching, false, "stop() must clear isFetching");
+		assert(s.get().lastFetchEnd instanceof Date, "stop() must set lastFetchEnd");
+	}
+);
+
+Deno.test(
+	{ name: "A8: stop() closes the run when the worker ends asynchronously", sanitizeResources: false, sanitizeOps: false },
+	async () => {
+		const s = createFetchStreamStore<number>((emit) => {
+			let stopped = false;
+			(async () => {
+				while (!stopped) {
+					await sleep(5);
+					if (!stopped) emit("data", 1);
+				}
+				emit("end"); // arrives after cancel -> ignored
+			})();
+			return () => {
+				stopped = true;
+			};
+		});
+
+		const stop = s.fetchStream();
+		await sleep(20);
+		stop();
+
+		assertEquals(s.get().isFetching, false);
+		const end = s.get().lastFetchEnd;
+		assert(end instanceof Date);
+
+		await sleep(20);
+		assertEquals(s.get().lastFetchEnd, end, "late end must not touch meta");
+	}
+);
+
+Deno.test("A8: stop() closes the run when cleanup emits nothing, keeps error", () => {
+	let emitRef: ((name: any, data?: any) => void) | null = null;
+	const s = createFetchStreamStore<number>((emit) => {
+		emitRef = emit;
+		return () => {};
+	});
+
+	const stop = s.fetchStream();
+	emitRef!("error", new Error("boom"));
+	stop();
+
+	assertEquals(s.get().isFetching, false);
+	assert(s.get().lastFetchEnd instanceof Date);
+	assertEquals(s.get().lastFetchError?.message, "boom", "stop() must not clear errors");
+});
+
+Deno.test(
+	{ name: "A8: stop() while idle between recursive runs leaves meta untouched", sanitizeResources: false, sanitizeOps: false },
+	async () => {
+		const s = createFetchStreamStore<number>((emit) => {
+			emit("data", 1);
+			emit("end");
+		});
+
+		const stop = s.fetchStream([], 1_000);
+		assertEquals(s.get().isFetching, false);
+		const end = s.get().lastFetchEnd;
+		assert(end instanceof Date);
+
+		let notified = 0;
+		const unsub = s.subscribe(() => notified++);
+		notified = 0; // ignore the immediate call on subscribe
+
+		await sleep(5);
+		stop();
+		unsub();
+
+		assertEquals(notified, 0, "nothing to close, so no notification");
+		assertEquals(s.get().lastFetchEnd, end);
+	}
+);
+
+Deno.test("A8: restarting fetchStream does not flicker isFetching to false", () => {
+	const s = createFetchStreamStore<number>(() => () => {});
+	s.fetchStream();
+
+	const seen: boolean[] = [];
+	const unsub = s.subscribe((v) => seen.push(v.isFetching));
+	s.fetchStream(); // supersedes the running stream
+	unsub();
+
+	assert(!seen.includes(false), `unexpected isFetching sequence: ${seen.join()}`);
+	assertEquals(s.get().isFetching, true);
+	assertEquals(s.get().lastFetchEnd, null);
+});
+
 // ---- A6: reset during a non-abortable in-flight fetch must not be overwritten ----
 
 Deno.test(

@@ -197,7 +197,8 @@ export interface FetchStreamStore<T, A extends unknown[] = unknown[]>
 	 * Starts the stream and optionally restarts it after completion.
 	 * @param args - Arguments passed to the stream worker
 	 * @param recursiveDelayMs - Delay before restarting stream after "end" event (0 = no restart)
-	 * @returns Cancel function to stop the stream
+	 * @returns Cancel function: calls the worker's cleanup, ignores any later emits,
+	 *   and closes the run (`isFetching: false`, `lastFetchEnd`) if it was still active.
 	 */
 	fetchStream: (
 		args?: A | unknown,

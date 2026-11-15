@@ -39,11 +39,11 @@ const DEFAULT_OPTIONS = {} satisfies Partial<FetchStreamStoreOptions<unknown>>;
  *   const eventSource = new EventSource(url);
  *   eventSource.onmessage = (e) => emit("data", JSON.parse(e.data));
  *   eventSource.onerror = (e) => emit("error", e);
- *   return () => { eventSource.close(); emit("end"); };
+ *   return () => eventSource.close();
  * });
  *
  * const stop = sseStore.fetchStream(["/api/events"]);
- * // Later: stop() to close the connection
+ * // Later: stop() closes the connection and the run (isFetching: false, lastFetchEnd)
  * ```
  */
 export const createFetchStreamStore = <T, A extends unknown[] = unknown[]>(
@@ -76,8 +76,9 @@ export const createFetchStreamStore = <T, A extends unknown[] = unknown[]>(
 		([data, meta]): FetchStreamStoreValue<T> => ({ data, ...meta })
 	);
 
-	// Tracks the cancel fn of the currently running stream so reset() can stop it.
-	let _currentCancel: (() => void) | null = null;
+	// Tracks the stop fn of the currently running stream so reset() and a new
+	// fetchStream() can stop it.
+	let _currentStop: ((closeRun: boolean) => void) | null = null;
 
 	const fetchStream = (
 		fetchArgs: unknown = [],
@@ -87,7 +88,10 @@ export const createFetchStreamStore = <T, A extends unknown[] = unknown[]>(
 		let _aborted = false;
 		let _abortFn: (() => void) | void;
 
-		const cancel = (): void => {
+		// `closeRun` is false when the caller is about to overwrite meta anyway
+		// (reset, or a new fetchStream superseding this one), so subscribers see no
+		// intermediate `isFetching: false` flicker.
+		const stop = (closeRun: boolean): void => {
 			if (_aborted) return;
 			_aborted = true;
 			if (_timer) clearTimeout(_timer);
@@ -98,8 +102,19 @@ export const createFetchStreamStore = <T, A extends unknown[] = unknown[]>(
 					// cleanup should not throw, but guard anyway
 				}
 			}
-			if (_currentCancel === cancel) _currentCancel = null;
+			if (_currentStop === stop) _currentStop = null;
+
+			// Every emit from here on is ignored (including an "end" from the cleanup
+			// above), so the store closes the run itself. Nothing to close when idle
+			// between recursive runs.
+			const meta = _metaStore.get();
+			if (closeRun && meta.isFetching) {
+				_metaStore.set({ ...meta, isFetching: false, lastFetchEnd: new Date() });
+			}
 		};
+
+		// Public cancel fn takes no args (safe to pass directly as an event handler).
+		const cancel = (): void => stop(true);
 
 		const normalizedArgs = (
 			Array.isArray(fetchArgs) ? fetchArgs : [fetchArgs]
@@ -183,9 +198,9 @@ export const createFetchStreamStore = <T, A extends unknown[] = unknown[]>(
 			}
 		};
 
-		// If a previous stream was still running, cancel it before starting a new one.
-		if (_currentCancel) _currentCancel();
-		_currentCancel = cancel;
+		// If a previous stream was still running, stop it before starting a new one.
+		if (_currentStop) _currentStop(false);
+		_currentStop = stop;
 
 		runOnce();
 		return cancel;
@@ -193,10 +208,10 @@ export const createFetchStreamStore = <T, A extends unknown[] = unknown[]>(
 
 	const reset = (): void => {
 		// Stop any running stream (calls the worker's cleanup function).
-		if (_currentCancel) {
-			const c = _currentCancel;
-			_currentCancel = null;
-			c();
+		if (_currentStop) {
+			const s = _currentStop;
+			_currentStop = null;
+			s(false);
 		}
 		_dataStore.set(initial);
 		_metaStore.set(_createMetaObj());

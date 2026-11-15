@@ -71,7 +71,7 @@ const store = createFetchStreamStore<Message>((emit, url: string) => {
     const es = new EventSource(url);
     es.onmessage = (e) => emit("data", JSON.parse(e.data));
     es.onerror = (e) => emit("error", e);
-    return () => { es.close(); emit("end"); };
+    return () => es.close();
 });
 
 const stop = store.fetchStream(["/api/events"]);
@@ -113,7 +113,7 @@ Returned by `createFetchStreamStore`.
 |--------|-----------|-------------|
 | `subscribe` | `(fn: (value: FetchStreamStoreValue<T>) => void) => () => void` | Svelte-compatible subscription. |
 | `get` | `() => FetchStreamStoreValue<T>` | Synchronous snapshot. |
-| `fetchStream` | `(args?: A \| unknown, recursiveDelayMs?: number \| (() => number)) => () => void` | Start the stream. Returns cancel fn. If `recursiveDelayMs > 0`, the worker is restarted `recursiveDelayMs` after every `emit("end")`. Starting a new stream while one is running cancels the previous one. |
+| `fetchStream` | `(args?: A \| unknown, recursiveDelayMs?: number \| (() => number)) => () => void` | Start the stream. Returns cancel fn, which calls the worker's cleanup and closes the run (`isFetching: false`, `lastFetchEnd`) if it was still active. If `recursiveDelayMs > 0`, the worker is restarted `recursiveDelayMs` after every `emit("end")`. Starting a new stream while one is running cancels the previous one. |
 | `reset` | `() => void` | Stop the running stream (calls its cleanup), clear data + meta. |
 | `resetError` | `() => void` | Clear `lastFetchError` only. |
 | `fetchStreamWorker` | raw worker | Original worker, exposed for composition. |
@@ -160,7 +160,7 @@ interface FetchStreamStoreValue<T> {
 }
 ```
 
-Set to `isFetching: true` when `fetchStream()` starts; flipped back to `false` on `emit("end")`.
+Set to `isFetching: true` when `fetchStream()` starts; flipped back to `false` on `emit("end")` or when the returned cancel fn is called.
 
 ### `FetchStoreOptions`
 
@@ -220,7 +220,7 @@ Passed to the stream worker as its first argument. Semantics:
 - `emit("error", err)` — sets `lastFetchError`; does not touch data.
 - `emit("end")` — sets `isFetching: false`, `lastFetchEnd`; **does not** clear errors.
 
-Emits after `cancel()` / `reset()` are silently ignored.
+Emits after `cancel()` / `reset()` are silently ignored, including any emit from the worker's cleanup function. The worker does not need to emit `"end"` on cancel: `cancel()` closes the run itself.
 
 ### `FetchMetaBase` / `FetchStoreMeta` / `FetchStreamStoreMeta`
 

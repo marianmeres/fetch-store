@@ -21,7 +21,7 @@ createFetchStore (request/response)
 createFetchStreamStore (push events)
 ├── _dataStore
 ├── _metaStore           (FetchStreamStoreMeta — no successCounter)
-├── _currentCancel       (cancel fn of the running stream, for reset)
+├── _currentStop         (stop fn of the running stream, for reset / restart)
 └── subscribe/get
 ```
 
@@ -60,7 +60,9 @@ await fetchWorker(...args [, signal])
 | `fetchSilent` does not flip `isFetching` | no `isFetching: true` write in silent path |
 | Stream `emit` after `cancel()` is silently ignored | `_aborted` guard at top of emit callback |
 | Stream `emit("end")` does not wipe a prior `emit("error")` | error-clear lives inside the `data` branch only |
-| `reset()` on stream store stops the running worker | `_currentCancel` invoked before state wipe |
+| `reset()` on stream store stops the running worker | `_currentStop(false)` invoked before state wipe |
+| Cancelling an active stream closes the run (`isFetching: false`, `lastFetchEnd`) | `stop(true)` writes meta itself, since the worker's `"end"` would be ignored |
+| Restarting / resetting a stream never flickers `isFetching: false` | `stop(false)` skips the close-the-run write |
 
 ## External Dependencies
 

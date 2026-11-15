@@ -36,15 +36,17 @@ Note: no `successCounter` or `lastFetchSilentError` — streams don't model "sil
 | `"data", value` | unchanged | `dataFactory(value, old)` | cleared | unchanged |
 | `"error", err` | unchanged | unchanged | set | unchanged |
 | `"end"` | `false` | unchanged | unchanged | `new Date()` |
+| _cancel fn called (run active)_ | `false` | unchanged | unchanged | `new Date()` |
 
-Key rule: **`end` does not clear errors**. The common pattern `emit("error", e); emit("end")` preserves the error for subscribers.
+Key rule: **`end` does not clear errors**. The common pattern `emit("error", e); emit("end")` preserves the error for subscribers. Cancel behaves the same way.
 
 ## Business Rules
 
 - **`fetchStream()` while one is running cancels the previous stream**. Prevents parallel zombie streams when a consumer forgets to call the returned cancel function.
-- **`reset()` stops the running stream**. Unlike v3.0.x, `reset()` now invokes `_currentCancel` before wiping state.
+- **`reset()` stops the running stream**. Unlike v3.0.x, `reset()` now invokes `_currentStop` before wiping state.
 - **Synchronous throws in the worker are caught**. `isFetching` is reset and the error is stored; the app does not crash.
-- **Emits after `cancel()` are ignored**. A worker that does not honor its cleanup synchronously cannot corrupt post-cancel state.
+- **Emits after `cancel()` are ignored**, including emits from the cleanup function. A worker that does not honor its cleanup synchronously cannot corrupt post-cancel state.
+- **`cancel()` closes the run itself**. If the stream was active, it sets `isFetching: false` and `lastFetchEnd`, since the worker's `"end"` can no longer arrive. Idle between recursive runs, it leaves meta untouched. Restart (`fetchStream()` superseding a stream) and `reset()` skip this write, so subscribers never see an intermediate `isFetching: false`.
 - **`recursiveDelayMs > 0` restarts the worker** after every `emit("end")`. Use `0` (default) for single-run streams.
 
 ## Options
@@ -63,7 +65,7 @@ Key rule: **`end` does not clear errors**. The common pattern `emit("error", e);
 - **First arg is `emit`** — do not destructure args before this.
 - **Return a cleanup function** if the source needs teardown (`eventSource.close()`, `socket.close()`, `clearInterval`, etc.).
 - **Cleanup must not throw** — if it does, the error is swallowed but do not rely on this.
-- **Cleanup may call `emit("end")`** if you want subscribers to see the terminal state on cancel.
+- **Cleanup does not need to call `emit("end")`**. Cancel closes the run on its own; any emit from cleanup is ignored (harmless, so older workers that do it keep working).
 
 ## Integration Points
 

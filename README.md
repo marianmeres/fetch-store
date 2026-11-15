@@ -99,10 +99,12 @@ const feed = createFetchStreamStore<Message>((emit, url: string) => {
     const es = new EventSource(url);
     es.onmessage = (e) => emit("data", JSON.parse(e.data));
     es.onerror = (e) => emit("error", e);
-    return () => { es.close(); emit("end"); };
+    return () => es.close();
 });
 
 const stop = feed.fetchStream(["/api/events"]);
+// ...later: closes the connection, sets isFetching: false
+stop();
 ```
 
 ## Features

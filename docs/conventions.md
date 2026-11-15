@@ -65,7 +65,7 @@ _dataStore.set(data); // may overwrite reset() or a newer fetch
 - `emit("data", v)` → write data and clear any prior error.
 - `emit("error", e)` → write error; does NOT clear data.
 - `emit("end")` → set `isFetching: false`, `lastFetchEnd`; does NOT clear error.
-- All `emit` calls after cancel are no-ops — do not emit from cleanup unless you explicitly want an `"end"` event.
+- All `emit` calls after cancel are no-ops, including those from cleanup. Cancel itself sets `isFetching: false` and `lastFetchEnd` when the run was active, so cleanup never needs to emit `"end"`.
 
 ## Error Handling
 
@@ -77,7 +77,7 @@ _dataStore.set(data); // may overwrite reset() or a newer fetch
 
 - All tests live in [tests/fetch-store.test.ts](../tests/fetch-store.test.ts).
 - Pattern: build the smallest reproducer, assert state before and after each async step.
-- Regression tests are numbered (`A1`–`A7`, `C3`–`C6`) and referenced from [CHANGELOG.md](../CHANGELOG.md) bug-fix entries. Keep this mapping when adding new fixes.
+- Regression tests are numbered (`A1`–`A8`, `C3`–`C6`) and referenced from [CHANGELOG.md](../CHANGELOG.md) bug-fix entries. Keep this mapping when adding new fixes.
 - Run: `deno task test` (or `deno task test:watch`).
 
 ## Anti-Patterns
