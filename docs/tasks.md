@@ -30,36 +30,49 @@
 ### Template for regression test
 
 ```ts
-Deno.test("Aₙ — <description>", async () => {
-    const s = createFetchStore<T>(/* smallest worker */);
-    // ... action
-    // ... assertion on meta after action
+test("Aₙ: <description>", async () => {
+	const s = createFetchStore<T>(/* smallest worker */);
+	// ... action
+	// ... assertion on meta after action, e.g. assert.deepEqual(s.get().isFetching, false)
 });
 ```
 
+`test` comes from `node:test`, `assert` from `node:assert/strict`. A test that leaves a
+timer or stream running must stop it before it returns (Node waits for pending timers).
+
 ## Release
+
+Releasing is a human action: agents are denied `pnpm publish`, `pnpm run publish*` and
+`deno publish`, and asked before `pnpm run release` / `rp` / `rpm`
+(`.claude/settings.json`).
 
 ### Patch release (bug-fix only)
 
 ```bash
-deno task rp
+pnpm run rp
 ```
 
-Runs `deno task release -y && deno task publish` — bumps patch, publishes to JSR and NPM.
+Runs `pnpm run release -y && pnpm run publish:all`: `@marianmeres/release` (via npx)
+bumps the patch version in `package.json`, commits, tags and pushes. `pnpm publish` then
+runs `prepublishOnly` (`ci`, then a clean `build`) and publishes `dist/` to npm, and
+`publish:jsr` runs `test:deno` and publishes the `.ts` source to JSR with
+`--set-version` from `package.json`. A red check stops the publish.
 
 ### Minor release (new features, BC-safe behavior changes)
 
 ```bash
-deno task rpm
+pnpm run rpm
 ```
 
 ### Pre-release checklist
 
-- [ ] All tests green: `deno task test`
+- [ ] `pnpm run ci` green (typecheck + lint + tests)
+- [ ] `pnpm run test:deno` and `pnpm run jsr:check` green (the JSR side)
 - [ ] [CHANGELOG.md](../CHANGELOG.md) "Unreleased" section reflects every behavior change
 - [ ] [API.md](../API.md) matches current exports
 - [ ] [README.md](../README.md) examples compile against current signatures
-- [ ] Version in [deno.json](../deno.json) is ONLY bumped by the release script — do not edit manually
+- [ ] Version in [package.json](../package.json) is ONLY bumped by the release script — do
+      not edit manually
 
 ## Migrate a Breaking Change
 

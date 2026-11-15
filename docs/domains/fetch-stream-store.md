@@ -6,10 +6,10 @@ Push-style reactive store for streaming data sources: Server-Sent Events, WebSoc
 
 ## Key Files
 
-| File | Purpose |
-|------|---------|
-| [src/fetch-stream-store.ts](../../src/fetch-stream-store.ts) | `createFetchStreamStore` factory |
-| [src/types.ts](../../src/types.ts) | `FetchStreamStore`, `FetchStreamStoreMeta`, `FetchStreamStoreValue`, `FetchStreamEventEmitFn` |
+| File                                                         | Purpose                                                                                       |
+| ------------------------------------------------------------ | --------------------------------------------------------------------------------------------- |
+| [src/fetch-stream-store.ts](../../src/fetch-stream-store.ts) | `createFetchStreamStore` factory                                                              |
+| [src/types.ts](../../src/types.ts)                           | `FetchStreamStore`, `FetchStreamStoreMeta`, `FetchStreamStoreValue`, `FetchStreamEventEmitFn` |
 
 ## Data Model
 
@@ -31,12 +31,12 @@ Note: no `successCounter` or `lastFetchSilentError` — streams don't model "sil
 
 ## Event Semantics
 
-| Emitted | `isFetching` | `data` | `lastFetchError` | `lastFetchEnd` |
-|---------|:---:|:---:|:---:|:---:|
-| `"data", value` | unchanged | `dataFactory(value, old)` | cleared | unchanged |
-| `"error", err` | unchanged | unchanged | set | unchanged |
-| `"end"` | `false` | unchanged | unchanged | `new Date()` |
-| _cancel fn called (run active)_ | `false` | unchanged | unchanged | `new Date()` |
+| Emitted                         | `isFetching` |          `data`           | `lastFetchError` | `lastFetchEnd` |
+| ------------------------------- | :----------: | :-----------------------: | :--------------: | :------------: |
+| `"data", value`                 |  unchanged   | `dataFactory(value, old)` |     cleared      |   unchanged    |
+| `"error", err`                  |  unchanged   |         unchanged         |       set        |   unchanged    |
+| `"end"`                         |   `false`    |         unchanged         |    unchanged     |  `new Date()`  |
+| _cancel fn called (run active)_ |   `false`    |         unchanged         |    unchanged     |  `new Date()`  |
 
 Key rule: **`end` does not clear errors**. The common pattern `emit("error", e); emit("end")` preserves the error for subscribers. Cancel behaves the same way.
 
@@ -51,10 +51,10 @@ Key rule: **`end` does not clear errors**. The common pattern `emit("error", e);
 
 ## Options
 
-| Option | Default | Purpose |
-|--------|---------|---------|
-| `dataFactory` | — | `(data, old) => T` merge strategy for chunked streams |
-| `onReset` | — | Called after `reset()` stops the stream and wipes state |
+| Option        | Default | Purpose                                                 |
+| ------------- | ------- | ------------------------------------------------------- |
+| `dataFactory` | —       | `(data, old) => T` merge strategy for chunked streams   |
+| `onReset`     | —       | Called after `reset()` stops the stream and wipes state |
 
 ## Worker Contract
 

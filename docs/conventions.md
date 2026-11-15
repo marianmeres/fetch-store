@@ -8,19 +8,33 @@
 
 ## Naming
 
-| Kind | Convention | Example |
-|------|------------|---------|
-| Factories | `createXxxStore` | `createFetchStore` |
-| Public types | `PascalCase` | `FetchStoreMeta` |
-| Internal state | `_camelCase` | `_inflightPromise`, `_generation` |
-| Internal helpers | `_camelCase` | `_createMetaObj`, `_normalizeArgs` |
+| Kind             | Convention       | Example                            |
+| ---------------- | ---------------- | ---------------------------------- |
+| Factories        | `createXxxStore` | `createFetchStore`                 |
+| Public types     | `PascalCase`     | `FetchStoreMeta`                   |
+| Internal state   | `_camelCase`     | `_inflightPromise`, `_generation`  |
+| Internal helpers | `_camelCase`     | `_createMetaObj`, `_normalizeArgs` |
 
 ## Formatting
 
-Set in [deno.json](../deno.json):
+Set in [biome.json](../biome.json); `pnpm run format` applies it, `pnpm run lint` checks it
+(read-only, what CI runs):
 
-- Tabs, width 4, line width 90
-- `no-explicit-any` lint **disabled** — this library deliberately uses `any` in generic glue
+- Tabs, width 4, line width 90, double quotes, trailing commas; manifests (`package.json`)
+  at 2 spaces
+- Biome's `recommended` lint preset, with no warnings left. `src/` has no `any`; the
+  public `(() => void) | void` worker return type carries a `biome-ignore` with its reason
+  (a worker may return nothing). Tests opt out of `noExplicitAny` file-wide.
+
+## TypeScript
+
+- Erasable-only syntax (Node runs `src/` and `tests/` with types stripped): no `enum`,
+  `namespace` or constructor parameter properties; `import type` for type-only imports.
+- Relative imports keep their `.ts` extension; `tsc` rewrites them to `.js` in `dist/`.
+- Node never checks types: `pnpm run typecheck` (`tsc --noEmit`, strict,
+  `noUncheckedIndexedAccess`) is the only type gate.
+- No `Deno.*`, `Bun.*`, `jsr:` or `npm:` specifiers. The library itself touches only web
+  standards (`AbortController`, `DOMException`, timers), so it runs in browsers too.
 
 ## Meta Update Patterns
 
@@ -78,13 +92,16 @@ _dataStore.set(data); // may overwrite reset() or a newer fetch
 - All tests live in [tests/fetch-store.test.ts](../tests/fetch-store.test.ts).
 - Pattern: build the smallest reproducer, assert state before and after each async step.
 - Regression tests are numbered (`A1`–`A8`, `C3`–`C6`) and referenced from [CHANGELOG.md](../CHANGELOG.md) bug-fix entries. Keep this mapping when adding new fixes.
-- Run: `deno task test` (or `deno task test:watch`).
+- `node:test` + `node:assert/strict`; import from `../src/*.ts`, never from `dist/`.
+- Run: `pnpm test` (or `pnpm run test:watch`); `pnpm run ci` runs typecheck + lint + tests.
+  `pnpm run test:deno` runs the same suite on Deno with `jsr.json` as the config (the JSR
+  dependency graph), as JSR consumers get it.
 
 ## Anti-Patterns
 
-| Don't | Do instead |
-|-------|------------|
-| Add a new inflight tracker per method | Reuse `_inflightPromise` / `_inflightSilentPromise`; add new mode only if semantics truly differ |
-| Skip the generation check on a new write path | Copy the pattern from `doFetch` — every post-await branch checks `myGeneration !== _generation` |
-| Clear `lastFetchError` in `end` handler | Only `data` events clear errors |
-| Throw from user-supplied cleanup | Wrap in try/catch — cleanup must not escalate |
+| Don't                                         | Do instead                                                                                       |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| Add a new inflight tracker per method         | Reuse `_inflightPromise` / `_inflightSilentPromise`; add new mode only if semantics truly differ |
+| Skip the generation check on a new write path | Copy the pattern from `doFetch` — every post-await branch checks `myGeneration !== _generation`  |
+| Clear `lastFetchError` in `end` handler       | Only `data` events clear errors                                                                  |
+| Throw from user-supplied cleanup              | Wrap in try/catch — cleanup must not escalate                                                    |

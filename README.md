@@ -9,12 +9,15 @@ Reactive store for async fetch operations with loading/error/success state track
 ## Installation
 
 ```bash
-deno add jsr:@marianmeres/fetch-store
+npm install @marianmeres/fetch-store
 ```
 
 ```bash
-npm install @marianmeres/fetch-store
+deno add jsr:@marianmeres/fetch-store
 ```
+
+Plain ESM with type declarations, web standards only: runs in browsers, Node and any
+ES2022 runtime.
 
 ## Usage
 
@@ -121,6 +124,23 @@ stop();
 ## API
 
 See [API.md](API.md) for the complete API reference.
+
+## Development
+
+Node LTS (`.node-version`), pnpm, Biome, `node:test`. The source is erasable-only
+TypeScript that Node runs directly; `dist/` is built only for publishing to npm. JSR is
+served the `.ts` source (`jsr.json`).
+
+| Command                             | Does                                               |
+| ----------------------------------- | -------------------------------------------------- |
+| `pnpm install`                      | installs the dev tooling                           |
+| `pnpm test` / `pnpm run test:watch` | `node --test` over `tests/**/*.test.ts`            |
+| `pnpm run test:deno`                | the same suite on Deno, as JSR consumers run it    |
+| `pnpm run typecheck`                | `tsc --noEmit` over `src` and `tests`              |
+| `pnpm run lint` / `pnpm run format` | `biome check .` read-only / with `--write`         |
+| `pnpm run ci`                       | typecheck + lint + test, what CI runs              |
+| `pnpm run build`                    | `tsc -p tsconfig.build.json` → `dist/`             |
+| `pnpm run rp` / `pnpm run rpm`      | patch / minor release, then publish to npm and JSR |
 
 ## Changelog
 

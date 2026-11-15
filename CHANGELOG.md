@@ -1,6 +1,26 @@
 # Changelog
 
-## Unreleased (3.1.1 candidate)
+## Unreleased
+
+### Tooling
+
+- **Moved off Deno.** Node LTS is the dev runtime and the CI gate (GitHub Actions); pnpm,
+  `node:test`, Biome and `tsc` replace `deno test`, `deno fmt` / `deno lint` and the
+  `scripts/build-npm.ts` build. `package.json` is the manifest of record; `deno.json` and
+  `deno.lock` are gone. The source changes are type-level and formatting only.
+- **Still on npm and JSR.** npm gets `dist/` built by `tsc`; JSR keeps getting the `.ts`
+  source from `jsr.json`, which has no version of its own (`publish:jsr` passes
+  `--set-version` from `package.json`). `pnpm run test:deno` runs the same suite on Deno
+  against the JSR dependency graph before every JSR publish.
+- **npm package shape.** `exports` map (`types` + `default`) next to `main` / `types`;
+  `sideEffects: false`; `API.md`, `AGENTS.md` and `CHANGELOG.md` are now packed. The
+  built JavaScript is identical to 3.1.1 apart from line wrapping. The `.d.ts` files
+  re-export `./types.ts` (was `./types.js`), which TypeScript 5.9 and 7 resolve to the
+  sibling `.d.ts` under both `bundler` and `nodenext` resolution.
+- **`@marianmeres/pubsub` is no longer a direct dependency.** Nothing imports it; it still
+  arrives through `@marianmeres/store`.
+
+## 3.1.1
 
 ### Bug fixes
 

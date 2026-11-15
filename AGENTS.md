@@ -4,10 +4,18 @@
 
 ## Quick Reference
 
-- **Stack**: TypeScript, Deno-first, dual-published to JSR + NPM
-- **Runtime**: Deno (primary), Node via NPM build
-- **Test**: `deno task test` | **Build NPM**: `deno task npm:build` | **Release**: `deno task rp` (patch) / `deno task rpm` (minor)
-- **Dependencies**: [@marianmeres/store](https://jsr.io/@marianmeres/store), [@marianmeres/pubsub](https://jsr.io/@marianmeres/pubsub)
+- **Stack**: TypeScript (erasable-only), Node LTS (`.node-version`), pnpm, `node:test`, Biome
+- **Runtime**: universal — web standards only (browser, Node, any ES2022 runtime); developed
+  and tested on Node LTS
+- **Install**: `pnpm install` | **Test**: `pnpm test` | **Check all**: `pnpm run ci` |
+  **Build**: `pnpm run build` | **Release**: `pnpm run rp` (patch) / `pnpm run rpm` (minor),
+  human only
+- **Registries**: npm (built `dist/`, from `package.json`) and JSR (the `.ts` source, from
+  `jsr.json`). `package.json` holds the version; `jsr.json` has none.
+- **Dependencies**: [@marianmeres/store](https://www.npmjs.com/package/@marianmeres/store)
+  (which brings [@marianmeres/pubsub](https://www.npmjs.com/package/@marianmeres/pubsub)):
+  an npm dependency in `package.json` and a `jsr:` import in `jsr.json`; keep both ranges
+  in step
 
 ## Project Structure
 
@@ -18,9 +26,13 @@ src/
 ├── fetch-store.ts          — createFetchStore (request-style: fetch, fetchOnce, polling)
 └── fetch-stream-store.ts   — createFetchStreamStore (push-style: SSE/WebSocket)
 tests/
-└── fetch-store.test.ts     — Combined test suite for both stores
-scripts/
-└── build-npm.ts            — Deno → NPM dual-publish build
+└── fetch-store.test.ts     — Combined node:test suite for both stores
+dist/                       — `pnpm run build` output; gitignored; the only code npm gets
+package.json                — Manifest of record: version, exports, scripts
+tsconfig.json               — Typecheck view (src + tests, noEmit)
+tsconfig.build.json         — Build: src -> dist (ESM + .d.ts)
+jsr.json                    — JSR config: exports, store import, publish set (no version)
+biome.json                  — Format + lint
 ```
 
 ## Critical Conventions
@@ -30,14 +42,24 @@ scripts/
 3. **Generation token pattern** — `fetch-store.ts` uses `_generation` to invalidate late-resolving fetches after `reset()`. Any new async path that writes to stores must honor it.
 4. **Silent ≠ invisible** — `fetchSilent` skips `isFetching` but still updates `lastFetchStart`, `lastFetchEnd`, `successCounter`, so `fetchOnce`-style caching works.
 5. **Two separate inflight promises** — `_inflightPromise` and `_inflightSilentPromise` are tracked independently; `fetchOnce` joins whichever is active.
-6. **Tabs, 4-wide, 90-col** — See [deno.json](./deno.json) `fmt` block. `no-explicit-any` lint is disabled.
+6. **Tabs, 4-wide, 90-col** — See [biome.json](./biome.json). `pnpm run format` before
+   committing; `pnpm run lint` is the read-only check CI runs. No lint warnings: a
+   deliberate exception carries a `biome-ignore` with its reason.
 7. **Never throw from worker cleanup** — stream worker's returned cancel function is wrapped in try/catch.
+8. **Runtime policy** — Node at the keyboard, npm as the registry. No `Deno.*`, `Bun.*`,
+   `jsr:` or `npm:` specifiers; erasable-only TS (`import type`, `.ts` import extensions,
+   no `enum` / `namespace` / parameter properties). Node never checks types:
+   `pnpm run typecheck` is the only type gate. Deno exists only for JSR: `test:deno` runs
+   the same suite against the JSR dependency graph, and `publish:jsr` runs it first.
+   Nothing is built or tested for Bun.
 
 ## Before Making Changes
 
 - [ ] Read [docs/architecture.md](./docs/architecture.md) to understand the state-machine semantics
 - [ ] Check [docs/conventions.md](./docs/conventions.md) for meta-update patterns
-- [ ] Run `deno task test` — test suite covers every known edge case including late-resolve/generation bugs
+- [ ] Touching the public API or publish shape: also `pnpm run test:deno` and
+      `pnpm run jsr:check`
+- [ ] Run `pnpm run ci` (typecheck + lint + tests) — the suite covers every known edge case including late-resolve/generation bugs
 - [ ] Update [CHANGELOG.md](./CHANGELOG.md) for any behavior change
 
 ## Documentation Index

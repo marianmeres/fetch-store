@@ -52,35 +52,35 @@ await fetchWorker(...args [, signal])
 
 ## State Invariants
 
-| Invariant | Where enforced |
-|-----------|----------------|
-| Late-resolving fetch never overwrites post-reset state | `_generation` compared before every meta/data write |
-| Superseded abortable fetch never overwrites current fetch's state | `myController !== _abortController` check before write |
-| `fetchOnce` never fires when any fetch is in-flight (silent or not) | `_fetchOnce` joins `_inflightPromise` / `_inflightSilentPromise` first |
-| `fetchSilent` does not flip `isFetching` | no `isFetching: true` write in silent path |
-| Stream `emit` after `cancel()` is silently ignored | `_aborted` guard at top of emit callback |
-| Stream `emit("end")` does not wipe a prior `emit("error")` | error-clear lives inside the `data` branch only |
-| `reset()` on stream store stops the running worker | `_currentStop(false)` invoked before state wipe |
+| Invariant                                                                        | Where enforced                                                               |
+| -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| Late-resolving fetch never overwrites post-reset state                           | `_generation` compared before every meta/data write                          |
+| Superseded abortable fetch never overwrites current fetch's state                | `myController !== _abortController` check before write                       |
+| `fetchOnce` never fires when any fetch is in-flight (silent or not)              | `_fetchOnce` joins `_inflightPromise` / `_inflightSilentPromise` first       |
+| `fetchSilent` does not flip `isFetching`                                         | no `isFetching: true` write in silent path                                   |
+| Stream `emit` after `cancel()` is silently ignored                               | `_aborted` guard at top of emit callback                                     |
+| Stream `emit("end")` does not wipe a prior `emit("error")`                       | error-clear lives inside the `data` branch only                              |
+| `reset()` on stream store stops the running worker                               | `_currentStop(false)` invoked before state wipe                              |
 | Cancelling an active stream closes the run (`isFetching: false`, `lastFetchEnd`) | `stop(true)` writes meta itself, since the worker's `"end"` would be ignored |
-| Restarting / resetting a stream never flickers `isFetching: false` | `stop(false)` skips the close-the-run write |
+| Restarting / resetting a stream never flickers `isFetching: false`               | `stop(false)` skips the close-the-run write                                  |
 
 ## External Dependencies
 
-| Package | Usage |
-|---------|-------|
-| [@marianmeres/store](https://jsr.io/@marianmeres/store) | `createStore`, `createDerivedStore` — underlying reactive primitive |
-| [@marianmeres/pubsub](https://jsr.io/@marianmeres/pubsub) | transitively, via `@marianmeres/store` |
-| `@std/assert`, `@std/fs`, `@std/path` | tests + npm build only |
+| Package                                                                  | Usage                                                               |
+| ------------------------------------------------------------------------ | ------------------------------------------------------------------- |
+| [@marianmeres/store](https://www.npmjs.com/package/@marianmeres/store)   | `createStore`, `createDerivedStore` — underlying reactive primitive |
+| [@marianmeres/pubsub](https://www.npmjs.com/package/@marianmeres/pubsub) | transitively, via `@marianmeres/store` (not a direct dependency)    |
+| `typescript`, `@biomejs/biome`, `@types/node`                            | dev only: typecheck + build, format + lint                          |
 
 ## Key Files
 
-| File | Role |
-|------|------|
-| [src/types.ts](../src/types.ts) | Single source of truth for all public types |
-| [src/fetch-store.ts](../src/fetch-store.ts) | Request-style factory + generation/abort plumbing |
-| [src/fetch-stream-store.ts](../src/fetch-stream-store.ts) | Push-style factory + stream cancel plumbing |
-| [src/mod.ts](../src/mod.ts) | Consumer-facing barrel |
-| [scripts/build-npm.ts](../scripts/build-npm.ts) | Deno→NPM build pipeline |
+| File                                                      | Role                                              |
+| --------------------------------------------------------- | ------------------------------------------------- |
+| [src/types.ts](../src/types.ts)                           | Single source of truth for all public types       |
+| [src/fetch-store.ts](../src/fetch-store.ts)               | Request-style factory + generation/abort plumbing |
+| [src/fetch-stream-store.ts](../src/fetch-stream-store.ts) | Push-style factory + stream cancel plumbing       |
+| [src/mod.ts](../src/mod.ts)                               | Consumer-facing barrel                            |
+| [tsconfig.build.json](../tsconfig.build.json)             | npm build: `src/` → `dist/` (ESM + `.d.ts`)       |
 
 ## Security Boundaries
 

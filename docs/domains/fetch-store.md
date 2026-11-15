@@ -6,10 +6,10 @@ Request-style reactive store. Wraps a user-supplied async worker and tracks its 
 
 ## Key Files
 
-| File | Purpose |
-|------|---------|
-| [src/fetch-store.ts](../../src/fetch-store.ts) | `createFetchStore` factory |
-| [src/types.ts](../../src/types.ts) | `FetchStore`, `FetchStoreMeta`, `FetchStoreValue`, `FetchStoreOptions` |
+| File                                           | Purpose                                                                |
+| ---------------------------------------------- | ---------------------------------------------------------------------- |
+| [src/fetch-store.ts](../../src/fetch-store.ts) | `createFetchStore` factory                                             |
+| [src/types.ts](../../src/types.ts)             | `FetchStore`, `FetchStoreMeta`, `FetchStoreValue`, `FetchStoreOptions` |
 
 ## Data Model
 
@@ -27,14 +27,14 @@ interface FetchStoreValue<T> {
 
 ## Method Matrix
 
-| Method | Flips `isFetching` | Updates `successCounter` | Joins inflight | Caches via threshold |
-|--------|:---:|:---:|:---:|:---:|
-| `fetch` | ✅ | ✅ | ⬜ (unless `dedupeInflight`) | ⬜ |
-| `fetchSilent` | ⬜ | ✅ | ⬜ (unless `dedupeInflight`) | ⬜ |
-| `fetchOnce` | ✅ (on miss) | ✅ (on miss) | ✅ (always) | ✅ |
-| `fetchOnceSilent` | ⬜ | ✅ (on miss) | ✅ (always) | ✅ |
-| `fetchRecursive` | ⬜ by default; `silent: false` flips it | ✅ | ⬜ | ⬜ |
-| `touch` | ⬜ | ✅ (synthetic) | — | advances cache timer |
+| Method            |           Flips `isFetching`            | Updates `successCounter` |        Joins inflight        | Caches via threshold |
+| ----------------- | :-------------------------------------: | :----------------------: | :--------------------------: | :------------------: |
+| `fetch`           |                   ✅                    |            ✅            | ⬜ (unless `dedupeInflight`) |          ⬜          |
+| `fetchSilent`     |                   ⬜                    |            ✅            | ⬜ (unless `dedupeInflight`) |          ⬜          |
+| `fetchOnce`       |              ✅ (on miss)               |       ✅ (on miss)       |         ✅ (always)          |          ✅          |
+| `fetchOnceSilent` |                   ⬜                    |       ✅ (on miss)       |         ✅ (always)          |          ✅          |
+| `fetchRecursive`  | ⬜ by default; `silent: false` flips it |            ✅            |              ⬜              |          ⬜          |
+| `touch`           |                   ⬜                    |      ✅ (synthetic)      |              —               | advances cache timer |
 
 ## Business Rules
 
@@ -45,13 +45,13 @@ interface FetchStoreValue<T> {
 
 ## Options
 
-| Option | Default | Purpose |
-|--------|---------|---------|
-| `fetchOnceDefaultThresholdMs` | `300_000` | Default TTL for `fetchOnce` / `fetchOnceSilent` |
-| `dedupeInflight` | `false` | Concurrent `fetch()` calls return the same promise |
-| `abortable` | `false` | Worker receives `AbortSignal` as its last arg; new `fetch()` aborts prior in-flight |
-| `dataFactory` | — | `(data, old) => T` merge strategy |
-| `onReset` | — | Called after `reset()` wipes state |
+| Option                        | Default   | Purpose                                                                             |
+| ----------------------------- | --------- | ----------------------------------------------------------------------------------- |
+| `fetchOnceDefaultThresholdMs` | `300_000` | Default TTL for `fetchOnce` / `fetchOnceSilent`                                     |
+| `dedupeInflight`              | `false`   | Concurrent `fetch()` calls return the same promise                                  |
+| `abortable`                   | `false`   | Worker receives `AbortSignal` as its last arg; new `fetch()` aborts prior in-flight |
+| `dataFactory`                 | —         | `(data, old) => T` merge strategy                                                   |
+| `onReset`                     | —         | Called after `reset()` wipes state                                                  |
 
 ## Integration Points
 

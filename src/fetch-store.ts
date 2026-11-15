@@ -1,5 +1,7 @@
 import { createDerivedStore, createStore } from "@marianmeres/store";
 
+// Re-export stream store for backwards compatibility
+export { createFetchStreamStore } from "./fetch-stream-store.ts";
 // Re-export types for backwards compatibility
 export type {
 	DataFactory,
@@ -8,9 +10,6 @@ export type {
 	FetchStoreOptions,
 	FetchStoreValue,
 } from "./types.ts";
-
-// Re-export stream store for backwards compatibility
-export { createFetchStreamStore } from "./fetch-stream-store.ts";
 
 import type {
 	FetchStore,
@@ -58,7 +57,7 @@ const DEFAULT_OPTIONS = {
 export const createFetchStore = <T, A extends unknown[] = unknown[]>(
 	fetchWorker: (...args: A) => Promise<T>,
 	initial: T | null = null,
-	options: Partial<FetchStoreOptions<T>> = {}
+	options: Partial<FetchStoreOptions<T>> = {},
 ): FetchStore<T, A> => {
 	const mergedOptions = { ...DEFAULT_OPTIONS, ...options };
 	const { fetchOnceDefaultThresholdMs, dedupeInflight, abortable } = mergedOptions;
@@ -82,7 +81,7 @@ export const createFetchStore = <T, A extends unknown[] = unknown[]>(
 
 	const { subscribe, get } = createDerivedStore(
 		[_dataStore, _metaStore] as const,
-		([data, meta]): FetchStoreValue<T> => ({ data, ...meta })
+		([data, meta]): FetchStoreValue<T> => ({ data, ...meta }),
 	);
 
 	// Generation token — bumped on reset(). Any in-flight fetch whose
@@ -145,7 +144,11 @@ export const createFetchStore = <T, A extends unknown[] = unknown[]>(
 					if (myGeneration !== _generation) return null;
 					// Only clear isFetching if we're still the current request
 					// (otherwise a newer fetch owns the meta).
-					if (!abortable || myController === _abortController || _abortController === null) {
+					if (
+						!abortable ||
+						myController === _abortController ||
+						_abortController === null
+					) {
 						_metaStore.set({
 							..._metaStore.get(),
 							isFetching: false,
@@ -293,7 +296,7 @@ export const createFetchStore = <T, A extends unknown[] = unknown[]>(
 	const _fetchOnce = async (
 		isSilent: boolean,
 		fetchArgs: unknown = [],
-		thresholdMs = fetchOnceDefaultThresholdMs
+		thresholdMs = fetchOnceDefaultThresholdMs,
 	): Promise<T | null> => {
 		const args = _normalizeArgs(fetchArgs);
 
@@ -322,14 +325,14 @@ export const createFetchStore = <T, A extends unknown[] = unknown[]>(
 	// Use falsy threshold (0) to skip threshold check
 	const fetchOnce = async (
 		fetchArgs: unknown = [],
-		thresholdMs = fetchOnceDefaultThresholdMs
+		thresholdMs = fetchOnceDefaultThresholdMs,
 	): Promise<T | null> => {
 		return await _fetchOnce(false, fetchArgs, thresholdMs);
 	};
 
 	const fetchOnceSilent = async (
 		fetchArgs: unknown = [],
-		thresholdMs = fetchOnceDefaultThresholdMs
+		thresholdMs = fetchOnceDefaultThresholdMs,
 	): Promise<T | null> => {
 		return await _fetchOnce(true, fetchArgs, thresholdMs);
 	};
@@ -338,7 +341,7 @@ export const createFetchStore = <T, A extends unknown[] = unknown[]>(
 	const fetchRecursive = (
 		fetchArgs: unknown = [],
 		delayMs: number | (() => number) = 500,
-		opts: { silent?: boolean } = {}
+		opts: { silent?: boolean } = {},
 	): (() => void) => {
 		const useSilent = opts.silent !== false;
 		const runner = useSilent ? fetchSilent : fetch;

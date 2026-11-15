@@ -119,7 +119,7 @@ export interface FetchStore<T, A extends unknown[] = unknown[]>
 	fetchRecursive: (
 		args?: A | unknown,
 		delayMs?: number | (() => number),
-		options?: { silent?: boolean }
+		options?: { silent?: boolean },
 	) => () => void;
 
 	/**
@@ -181,7 +181,7 @@ export type FetchStreamEventName = "data" | "error" | "end";
  */
 export type FetchStreamEventEmitFn<T = unknown> = (
 	eventName: FetchStreamEventName,
-	eventData?: T | Error
+	eventData?: T | Error,
 ) => void;
 
 /**
@@ -202,7 +202,7 @@ export interface FetchStreamStore<T, A extends unknown[] = unknown[]>
 	 */
 	fetchStream: (
 		args?: A | unknown,
-		recursiveDelayMs?: number | (() => number)
+		recursiveDelayMs?: number | (() => number),
 	) => () => void;
 
 	/**
@@ -211,6 +211,7 @@ export interface FetchStreamStore<T, A extends unknown[] = unknown[]>
 	fetchStreamWorker: (
 		emit: FetchStreamEventEmitFn<T>,
 		...args: A
+		// biome-ignore lint/suspicious/noConfusingVoidType: a worker may return nothing; `undefined` would reject workers without a return statement
 	) => (() => void) | void;
 
 	/**

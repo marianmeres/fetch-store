@@ -50,9 +50,10 @@ export const createFetchStreamStore = <T, A extends unknown[] = unknown[]>(
 	fetchStreamWorker: (
 		emit: (eventName: FetchStreamEventName, eventData?: T | Error) => void,
 		...args: A
+		// biome-ignore lint/suspicious/noConfusingVoidType: a worker may return nothing; `undefined` would reject workers without a return statement
 	) => (() => void) | void,
 	initial: T | null = null,
-	options: Partial<FetchStreamStoreOptions<T>> = {}
+	options: Partial<FetchStreamStoreOptions<T>> = {},
 ): FetchStreamStore<T, A> => {
 	const mergedOptions = { ...DEFAULT_OPTIONS, ...options };
 	const dataFactory = options.dataFactory;
@@ -73,7 +74,7 @@ export const createFetchStreamStore = <T, A extends unknown[] = unknown[]>(
 
 	const { subscribe, get } = createDerivedStore(
 		[_dataStore, _metaStore] as const,
-		([data, meta]): FetchStreamStoreValue<T> => ({ data, ...meta })
+		([data, meta]): FetchStreamStoreValue<T> => ({ data, ...meta }),
 	);
 
 	// Tracks the stop fn of the currently running stream so reset() and a new
@@ -82,11 +83,11 @@ export const createFetchStreamStore = <T, A extends unknown[] = unknown[]>(
 
 	const fetchStream = (
 		fetchArgs: unknown = [],
-		recursiveDelayMs: number | (() => number) = 0
+		recursiveDelayMs: number | (() => number) = 0,
 	): (() => void) => {
 		let _timer: ReturnType<typeof setTimeout> | undefined;
 		let _aborted = false;
-		let _abortFn: (() => void) | void;
+		let _abortFn: ReturnType<typeof fetchStreamWorker>;
 
 		// `closeRun` is false when the caller is about to overwrite meta anyway
 		// (reset, or a new fetchStream superseding this one), so subscribers see no
@@ -116,9 +117,7 @@ export const createFetchStreamStore = <T, A extends unknown[] = unknown[]>(
 		// Public cancel fn takes no args (safe to pass directly as an event handler).
 		const cancel = (): void => stop(true);
 
-		const normalizedArgs = (
-			Array.isArray(fetchArgs) ? fetchArgs : [fetchArgs]
-		) as A;
+		const normalizedArgs = (Array.isArray(fetchArgs) ? fetchArgs : [fetchArgs]) as A;
 
 		const runOnce = (): void => {
 			if (_aborted) return;
@@ -133,10 +132,7 @@ export const createFetchStreamStore = <T, A extends unknown[] = unknown[]>(
 
 			try {
 				_abortFn = fetchStreamWorker(
-					(
-						eventName: FetchStreamEventName,
-						eventData?: T | Error
-					): void => {
+					(eventName: FetchStreamEventName, eventData?: T | Error): void => {
 						// Ignore any events after cancellation.
 						if (_aborted) return;
 
@@ -152,9 +148,7 @@ export const createFetchStreamStore = <T, A extends unknown[] = unknown[]>(
 									lastFetchError: null,
 								});
 							}
-							_dataStore.set(
-								_createData(eventData as T, _dataStore.get())
-							);
+							_dataStore.set(_createData(eventData as T, _dataStore.get()));
 						} else if (eventName === "error") {
 							const error =
 								eventData instanceof Error
@@ -184,7 +178,7 @@ export const createFetchStreamStore = <T, A extends unknown[] = unknown[]>(
 							}
 						}
 					},
-					...normalizedArgs
+					...normalizedArgs,
 				);
 			} catch (e) {
 				// Worker threw synchronously — reset isFetching and store the error.
